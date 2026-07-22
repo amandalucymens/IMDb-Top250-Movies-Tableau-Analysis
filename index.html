@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IMDb Top 250 Movies — Tableau Analysis</title>
+<meta name="description" content="A Tableau analysis of the IMDb Top 250 Movies dataset — genre, era, financial performance, and the people behind the films." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy-deep: #0F1B33;
+    --navy-mid: #1F3864;
+    --navy-panel: #182A4D;
+    --gold: #C9A227;
+    --gold-bright: #E0BE4E;
+    --cream: #F5F1E6;
+    --slate: #A9B4C7;
+    --slate-dim: #7C88A0;
+    --rule: rgba(201, 162, 39, 0.35);
+
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'Lora', Georgia, serif;
+    --ui: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--navy-deep);
+    background-image:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(201,162,39,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(31,56,100,0.35), transparent 55%);
+    color: var(--cream);
+    font-family: var(--body);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--gold-bright); }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* ---------- HERO ---------- */
+  header.hero {
+    padding: 88px 0 56px;
+    border-bottom: 1px solid var(--rule);
+    position: relative;
+  }
+
+  .eyebrow {
+    font-family: var(--ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 18px;
+  }
+
+  h1.title {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(48px, 8vw, 96px);
+    line-height: 0.98;
+    letter-spacing: 0.01em;
+    margin: 0 0 20px;
+    color: var(--cream);
+    text-shadow: 0 0 40px rgba(201,162,39,0.15);
+  }
+
+  h1.title .accent { color: var(--gold-bright); }
+
+  .subtitle {
+    font-family: var(--body);
+    font-style: italic;
+    font-size: 19px;
+    color: var(--slate);
+    max-width: 620px;
+    margin: 0 0 40px;
+  }
+
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  /* Ticket stub */
+  .stub {
+    position: relative;
+    background: var(--navy-panel);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 18px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 190px;
+  }
+
+  .stub::before, .stub::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: var(--navy-deep);
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .stub::before { left: -9px; }
+  .stub::after { right: -9px; }
+
+  .stub .num {
+    font-family: var(--display);
+    font-size: 34px;
+    color: var(--gold-bright);
+    line-height: 1;
+  }
+  .stub .label {
+    font-family: var(--ui);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+
+  .hero-links {
+    margin-top: 36px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    font-family: var(--ui);
+    font-size: 14px;
+  }
+  .hero-links a {
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 2px;
+    transition: border-color 0.15s ease;
+  }
+  .hero-links a:hover { border-color: var(--gold-bright); }
+
+  /* ---------- SECTIONS ---------- */
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--rule); }
+
+  h2.section-title {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: 0.02em;
+    color: var(--gold-bright);
+    margin: 0 0 8px;
+  }
+
+  .section-sub {
+    font-family: var(--ui);
+    font-size: 14px;
+    color: var(--slate-dim);
+    margin: 0 0 36px;
+  }
+
+  /* ---------- TABLEAU EMBED ---------- */
+  .viz-frame {
+    background: var(--navy-panel);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.5);
+  }
+
+  .viz-frame .tableauPlaceholder { width: 100%; }
+
+  .viz-caption {
+    font-family: var(--ui);
+    font-size: 13px;
+    color: var(--slate-dim);
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  /* ---------- DASHBOARD PREVIEWS ---------- */
+  .preview-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .preview-card {
+    background: var(--navy-panel);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .preview-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .preview-meta {
+    padding: 18px 22px 22px;
+  }
+
+  .preview-meta h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 24px;
+    letter-spacing: 0.02em;
+    color: var(--cream);
+    margin: 0 0 6px;
+  }
+
+  .preview-meta p {
+    margin: 0;
+    font-family: var(--ui);
+    font-size: 14px;
+    color: var(--slate);
+  }
+
+  /* ---------- FINDINGS: TICKET STUBS ---------- */
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
+  }
+
+  .finding-stub {
+    position: relative;
+    background: var(--navy-panel);
+    border: 1px dashed var(--rule);
+    border-radius: 4px;
+    padding: 24px 22px;
+  }
+
+  .finding-stub::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 34px;
+    border-left: 1px dashed var(--rule);
+  }
+
+  .finding-stub .tag {
+    font-family: var(--ui);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-left: 20px;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .finding-stub p {
+    margin: 0;
+    margin-left: 20px;
+    font-size: 15.5px;
+    color: var(--cream);
+  }
+
+  /* ---------- METHODOLOGY CHIPS ---------- */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .chip {
+    font-family: var(--ui);
+    font-size: 13px;
+    color: var(--navy-deep);
+    background: var(--gold-bright);
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .method-body p {
+    color: var(--slate);
+    font-size: 15.5px;
+    max-width: 720px;
+  }
+
+  .method-body code {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    background: rgba(201,162,39,0.12);
+    color: var(--gold-bright);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer {
+    padding: 48px 0 80px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .footer-grid {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-family: var(--ui);
+    font-size: 14px;
+  }
+
+  .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+  .footer-links a { text-decoration: none; }
+
+  .footer-note {
+    font-family: var(--ui);
+    font-size: 12.5px;
+    color: var(--slate-dim);
+    margin-top: 28px;
+    max-width: 640px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  @media (max-width: 640px) {
+    header.hero { padding: 56px 0 40px; }
+    .stub { min-width: 150px; padding: 14px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Tableau Data Analysis</p>
+    <h1 class="title">IMDB TOP <span class="accent">250</span><br/>MOVIES</h1>
+    <p class="subtitle">What actually separates the highest-rated films of all time — genre, era, budget, and the people who made them.</p>
+
+    <div class="hero-stats">
+      <div class="stub"><span class="num">1921–2022</span><span class="label">Years covered</span></div>
+      <div class="stub"><span class="num">250</span><span class="label">Films analyzed</span></div>
+      <div class="stub"><span class="num">2</span><span class="label">Interactive dashboards</span></div>
+    </div>
+
+    <div class="hero-links">
+      <a href="#dashboard">Explore the live viz</a>
+      <a href="https://public.tableau.com/app/profile/amanda.mensah6308/viz/IMDbTop250MoviesAnalysis/">Open full workbook on Tableau Public</a>
+      <a href="https://github.com/amandalucymens/IMDb-Top250-Movies-Tableau-Analysis">Source & README on GitHub</a>
+    </div>
+  </header>
+
+  <section id="dashboard">
+    <h2 class="section-title">Explore It Live</h2>
+    <p class="section-sub">Filter by genre, release year, and certificate audience group — the dashboard below is fully interactive.</p>
+
+    <div class="viz-frame">
+      <div class='tableauPlaceholder' id='viz1784755944002' style='position: relative'><noscript><a href='#'><img alt=' ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;IM&#47;IMDbTop250MoviesAnalysis&#47;Top250ataGlance&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='site_root' value='' /><param name='name' value='IMDbTop250MoviesAnalysis&#47;Top250ataGlance' /><param name='tabs' value='yes' /><param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;IM&#47;IMDbTop250MoviesAnalysis&#47;Top250ataGlance&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='en-US' /></object></div>
+      <p class="viz-caption">Use the tabs inside the viz to switch between "Top 250 at a Glance" and "People Behind the Movies."</p>
+    </div>
+  </section>
+
+  <section id="dashboards">
+    <h2 class="section-title">The Dashboards</h2>
+    <p class="section-sub">Static previews of both views — open the live workbook above to filter and explore.</p>
+
+    <div class="preview-grid">
+      <figure class="preview-card">
+        <img src="screenshots/top250-at-a-glance.png" alt="Top 250 at a Glance dashboard showing genre ratings, release trends, budget vs box office, and rating distribution" width="1200" height="675" loading="lazy" />
+        <figcaption class="preview-meta">
+          <h3>Top 250 at a Glance</h3>
+          <p>Genre ratings, a 5-year moving average of release timing, budget vs. box office, and a rating histogram — linked with shared filters.</p>
+        </figcaption>
+      </figure>
+      <figure class="preview-card">
+        <img src="screenshots/people-behind-the-movies.png" alt="People Behind the Movies dashboard with director bubbles, lead actor scatterplot, and writer treemap" width="1200" height="570" loading="lazy" />
+        <figcaption class="preview-meta">
+          <h3>People Behind the Movies</h3>
+          <p>Director bubble chart, lead-actor star-power scatterplot, and writer treemap — filtered together by year, genre, and certificate.</p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="findings">
+    <h2 class="section-title">What the Data Shows</h2>
+    <p class="section-sub">Key findings from the analysis</p>
+
+    <div class="findings-grid">
+      <div class="finding-stub">
+        <span class="tag">Genre</span>
+        <p>Crime, Action, and Western films rate highest across all audience segments — Family, Teen, and Adult alike.</p>
+      </div>
+      <div class="finding-stub">
+        <span class="tag">Era</span>
+        <p>Top-rated films cluster in specific periods, notably the 1990s–early 2000s, rather than appearing at a steady rate over time.</p>
+      </div>
+      <div class="finding-stub">
+        <span class="tag">Budget</span>
+        <p>Bigger budgets don't guarantee bigger returns. Many mid-budget films outperformed expectations; some high-budget titles didn't.</p>
+      </div>
+      <div class="finding-stub">
+        <span class="tag">Audience</span>
+        <p>Western and Action rate higher with Teen audiences; Crime, Mystery, and Horror rate higher with Adult audiences.</p>
+      </div>
+      <div class="finding-stub">
+        <span class="tag">Talent</span>
+        <p>A small group of directors and actors — Christopher Nolan, Peter Jackson, Elijah Wood, Liam Neeson — account for a disproportionate share of Top 250 appearances.</p>
+      </div>
+      <div class="finding-stub">
+        <span class="tag">Takeaway</span>
+        <p>A film's place in the Top 250 is shaped less by budget size and more by genre fit, era, and a consistent set of creative talent.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="method">
+    <h2 class="section-title">How It Was Built</h2>
+    <p class="section-sub">Tableau — calculated fields, sets, groups, dashboard actions, story points</p>
+
+    <div class="chip-row">
+      <span class="chip">Bar Chart</span>
+      <span class="chip">5-yr Moving Average</span>
+      <span class="chip">Scatterplot</span>
+      <span class="chip">Histogram</span>
+      <span class="chip">Heatmap</span>
+      <span class="chip">Bubble Chart</span>
+      <span class="chip">Treemap</span>
+    </div>
+
+    <div class="method-body">
+      <p>Budget and box office fields arrived in mixed thousands / millions / billions formatting and needed standardizing before anything else could be built. From there, three calculated fields did most of the analytical work: <code>Certificate Audience Group</code> collapsed raw certificate values into Family / Teen / Adult buckets, <code>WINDOW_AVG(COUNT([Movie ID]), -2, 2)</code> smoothed a noisy annual release count into a readable trend line, and a <code>Performance Category</code> field classified each film as Blockbuster, Profitable, or Underperformed based on box office relative to budget.</p>
+      <p>Two sets — Top 20 by Ranking and Directors with 3+ Movies — filtered the dataset down to its most consistent performers. The two dashboards linked those views together with shared filters, and a Story walks through why Crime and Action films dominate the Top 250, from audience reach through the financials.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-links">
+        <a href="https://github.com/amandalucymens/IMDb-Top250-Movies-Tableau-Analysis">GitHub Repository</a>
+        <a href="https://public.tableau.com/app/profile/amanda.mensah6308/viz/IMDbTop250MoviesAnalysis/">Tableau Public</a>
+        <a href="https://github.com/amandalucymens">github.com/amandalucymens</a>
+      </div>
+      <div>Amanda Lucy Mensah</div>
+    </div>
+    <p class="footer-note">Data source: IMDb Top 250 Movies dataset, publicly available via Kaggle. This was originally a group project, published here with permission; this page reflects the parts of the analysis and build I can speak to directly.</p>
+  </footer>
+</div>
+
+<script type='text/javascript'>
+  var divElement = document.getElementById('viz1784755944002');
+  var vizElement = divElement.getElementsByTagName('object')[0];
+  if ( divElement.offsetWidth > 800 ) { vizElement.style.minWidth='1500px';vizElement.style.maxWidth='100%';vizElement.style.minHeight='877px';vizElement.style.maxHeight=(divElement.offsetWidth*0.75)+'px';} else if ( divElement.offsetWidth > 500 ) { vizElement.style.minWidth='1500px';vizElement.style.maxWidth='100%';vizElement.style.minHeight='877px';vizElement.style.maxHeight=(divElement.offsetWidth*0.75)+'px';} else { vizElement.style.minWidth='1500px';vizElement.style.maxWidth='100%';vizElement.style.minHeight='1500px';vizElement.style.maxHeight=(divElement.offsetWidth*1.77)+'px';}
+  var scriptElement = document.createElement('script');
+  scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
+  vizElement.parentNode.insertBefore(scriptElement, vizElement);
+</script>
+
+</body>
+</html>
